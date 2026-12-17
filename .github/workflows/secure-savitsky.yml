@@ -1,0 +1,33 @@
+name: Secure Savitsky host
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  https:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Install the dedicated Savitsky HTTPS host
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          DEPLOY_PASS: ${{ secrets.SSH_PASSWORD }}
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          envs: DEPLOY_PASS
+          command_timeout: 10m
+          script: |
+            set -e
+            APP_DIR="$HOME/savitsky-museum"
+            cd "$APP_DIR"
+            git fetch --quiet origin main
+            git reset --hard --quiet origin/main
+            echo "$DEPLOY_PASS" | sudo -S -p '' env APP_DIR="$APP_DIR" bash "$APP_DIR/scripts/configure-https.sh"
+            curl --fail --silent --show-error --location --max-time 30 \
+              https://savitsky.82-115-51-36.sslip.io/ >/dev/null
